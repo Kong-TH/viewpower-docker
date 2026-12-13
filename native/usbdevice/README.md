@@ -41,3 +41,24 @@ The public [Voltronic protocol notes](https://networkupstools.org/protocols/volt
 describe the status query. The [NUT Cypress notes](https://networkupstools.org/docs/man/nutdrv_qx.html)
 document the risk of stale reports. The C implementation uses Linux hidraw
 and the device's report descriptor.
+
+## VM regression test
+
+Use `VmSmoke.java` in a disposable VM with no USB passthrough. Compile it
+against the same ViewPower monitor JAR as `Smoke.java`. Start Java with a
+runtime that does not bundle the vendor USB library and point
+`java.library.path` to the replacement build. Run once with no HID node and
+once with `VIEWPOWER_USB_HIDRAW=/dev/null` to cover invalid device handling.
+
+```bash
+javac --release 17 -cp "$VIEWPOWER_MONITOR_JAR" -d build VmSmoke.java
+env -u VIEWPOWER_USB_HIDRAW java -Xcheck:jni -Djava.library.path="$PWD/build" \\
+  -cp "build:$VIEWPOWER_MONITOR_JAR" VmSmoke "$PWD/build/libUSBDevice.so"
+VIEWPOWER_USB_HIDRAW=/dev/null java -Xcheck:jni -Djava.library.path="$PWD/build" \\
+  -cp "build:$VIEWPOWER_MONITOR_JAR" VmSmoke "$PWD/build/libUSBDevice.so"
+```
+
+The test checks which library is mapped into the JVM before calling the
+prototype's OS-operation methods. Those methods must raise
+`UnsupportedOperationException`. The fixture also checks CRC rejection and
+empty responses for missing devices and unsupported queries.
