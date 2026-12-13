@@ -1,0 +1,11 @@
+#!/bin/sh
+set -eu
+
+status=$(curl --fail --silent --show-error --location --max-redirs 3 \
+    --max-time 8 --output /dev/null --write-out '%{http_code}' \
+    http://127.0.0.1:15178/ViewPower/)
+
+case "$status" in
+    2[0-9][0-9]) exit 0 ;;
+    *) echo "ViewPower web endpoint returned HTTP $status" >&2; exit 1 ;;
+esac

@@ -1,7 +1,7 @@
 # ViewPower Docker
 
 ## Overview
-**ViewPowerHTML 1.04-21344** is an advanced UPS management software. It allows remote monitoring and management of multiple UPS devices over a **LAN or INTERNET** connection. It prevents data loss during power outages, enables safe system shutdown, and provides scheduling and analysis features.
+**ViewPowerHTML 1.04-25300** is an advanced UPS management software. It allows remote monitoring and management of multiple UPS devices over a **LAN or INTERNET** connection. It prevents data loss during power outages, enables safe system shutdown, and provides scheduling and analysis features.
 
 ## Access
 After successful installation, access the ViewPower web interface at: http://YOUR_SERVER_IP:15178/ViewPower/
@@ -27,9 +27,33 @@ After successful installation, access the ViewPower web interface at: http://YOU
 - `8005` – Web service shutdown port
 
 ## Installation
+### CPU architectures
+
+The ViewPower image uses the vendor's Linux AMD64 distribution. ARM64 hosts
+such as Raspberry Pi 5 can run the AMD64 image through emulation. Native ARM64
+support needs an AArch64 version of the vendor's USB JNI library
+(`libUSBDevice.so`), which the Linux x64 distribution bundles as x86-64.
+
+On an ARM64 Linux Docker host, register the AMD64 emulator before building or
+starting the image. This privileged helper changes the host's `binfmt_misc`
+configuration and exits after registration.
+
+```bash
+docker run --privileged --rm tonistiigi/binfmt --install amd64
+docker buildx build --platform linux/amd64 --load -t viewpower:local .
+docker run -d --name viewpower --platform linux/amd64 \
+  -p 15178:15178 -p 8005:8005 viewpower:local
+```
+
+This command starts the web application without USB passthrough. For persistent
+data and USB operation, apply the volume and device options below to the
+`viewpower:local` image. The repository's Compose file also selects AMD64
+explicitly. Set its host-side data paths before running
+`docker compose up -d --build`.
+
 ### Using Docker CLI
 ```bash
-docker run -d --name viewpower \
+docker run -d --name viewpower --platform linux/amd64 \
   --privileged \
   -p 15178:15178 \
   -p 8005:8005 \
@@ -47,6 +71,7 @@ Create a `docker-compose.yml` file:
 services:
   viewpower:
     image: ggong5/viewpower:latest
+    platform: linux/amd64
     ports:
       - "15178:15178"
       - "8005:8005"
@@ -56,12 +81,6 @@ services:
       - /path/to/datalog:/opt/ViewPower/datalog
       - /path/to/log:/opt/ViewPower/log
       - /dev/bus/usb:/dev/bus/usb
-    healthcheck:
-      test: ["CMD", "pgrep", "upsMonitor"]
-      interval: 30s
-      timeout: 10s
-      retries: 3
-      start_period: 10s
     privileged: true
     restart: unless-stopped
 ```
@@ -71,6 +90,23 @@ Then start the container:
 docker-compose up -d
 ```
 
+
+### Health check troubleshooting
+
+Images built from this source check `/ViewPower/` locally and require a
+successful HTTP response. A disconnected UPS can still leave the web
+application healthy. Check the container's startup output and probe results:
+
+```bash
+docker logs --tail 100 viewpower
+docker inspect --format '{{json .State.Health}}' viewpower
+```
+
+The bundled Java 17.0.4 can fail before Tomcat starts when reading cgroup v2
+metrics. The Dockerfile supplies `-XX:-UseContainerSupport` for this bundled
+JVM. Retain that flag if you supply your own `JAVA_TOOL_OPTIONS`. Java then
+sees host CPU and memory information, so set JVM resource limits explicitly
+if you size the service for a constrained container.
 
 ### **Local Host Shutdown Integration**
 The container cannot directly shut down the host because Docker containers are isolated from the host system. Instead, the shutdown mechanism works using a flag file:
@@ -186,7 +222,7 @@ sudo systemctl enable --now ups-check.timer
 ## Source Code
 [📂 ViewPower Docker GitLab Repository](https://git.kohtnas.com/publicgroup/viewpower-docker)
 ```bash
-   git clone https://git.kohtnas.com/publicgroup/viewpower-docker.git
+   git clone --branch build/arm64 https://git.kohtnas.com/publicgroup/viewpower-docker.git
 ```
 ## Credit
 This Dockerfile is based on the original work from **[Michuu/viewpower-docker](https://github.com/Michuu/viewpower-docker)**, with modifications and improvements for better health checking and performance.
