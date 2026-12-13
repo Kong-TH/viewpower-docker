@@ -1,1 +1,5 @@
 ./viewpower-build/*
+.chat/*
+
+# Development documentation is tracked on GitLab main.
+/docs/
