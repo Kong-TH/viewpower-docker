@@ -29,10 +29,22 @@ After successful installation, access the ViewPower web interface at: http://YOU
 ## Installation
 ### CPU architectures
 
-The ViewPower image uses the vendor's Linux AMD64 distribution. ARM64 hosts
-such as Raspberry Pi 5 can run the AMD64 image through emulation. Native ARM64
-support needs an AArch64 version of the vendor's USB JNI library
-(`libUSBDevice.so`), which the Linux x64 distribution bundles as x86-64.
+The current image targets Linux AMD64 and runs directly on x86-64. The ARM64
+release plan has two build variants:
+
+| ARM64 host variant | Runtime | USB library | Status |
+| --- | --- | --- | --- |
+| Emulation | `linux/amd64` image via host AMD64 emulation | Vendor x86-64 `libUSBDevice.so` | Current Docker build and Compose path |
+| Native | Planned `linux/arm64` image with an ARM64 JVM | Independently implemented AArch64 `libUSBDevice.so` | Library cross-build passed. Native Docker integration and ARM64 hardware validation are pending |
+
+The native prototype currently reads `QGS` status from a Cleanline T-1000
+(`0665:5161`). The original ViewPower JAR loaded the replacement on Java 17
+and read status on AMD64. Cross-compilation verified the AArch64 ELF.
+
+The prototype source is maintained on the GitLab `build/arm64` branch.
+
+The repository Dockerfile and Compose file select AMD64 for now. Use the
+emulation instructions below on ARM64.
 
 On an ARM64 Linux Docker host, register the AMD64 emulator before building or
 starting the image. This privileged helper changes the host's `binfmt_misc`
