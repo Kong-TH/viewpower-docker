@@ -29,13 +29,17 @@ After successful installation, access the ViewPower web interface at: http://YOU
 ## Installation
 ### CPU architectures
 
-The current image targets Linux AMD64 and runs directly on x86-64. The ARM64
-release plan has two build variants:
+There are two planned builds for users running ViewPower on an ARM64 host:
 
-| ARM64 host variant | Runtime | USB library | Status |
-| --- | --- | --- | --- |
-| Emulation | `linux/amd64` image via host AMD64 emulation | Vendor x86-64 `libUSBDevice.so` | Current Docker build and Compose path |
-| Native | Planned `linux/arm64` image with an ARM64 JVM | Independently implemented AArch64 `libUSBDevice.so` | Library cross-build passed. Native Docker integration and ARM64 hardware validation are pending |
+| Build for an ARM64 host | Image platform | USB library |
+| --- | --- | --- |
+| Emulation (original ViewPower runtime) | `linux/amd64`, executed through AMD64 emulation on the ARM64 host | The vendor's original x86-64 `libUSBDevice.so` as shipped with ViewPower |
+| Native (replacement USB library) | `linux/arm64`, executed with an ARM64 JVM | The project's independently written AArch64 `libUSBDevice.so`, packaged into the native image |
+
+The Emulation build uses the vendor's bundled AMD64 JVM and USB library.
+The replacement USB library is only for the Native build. The Emulation build
+is available from the current Dockerfile. The Native library prototype builds
+for AArch64, and packaging it into a complete ARM64 image remains pending.
 
 The native prototype currently reads `QGS` status from a Cleanline T-1000
 (`0665:5161`). The original ViewPower JAR loaded the replacement on Java 17
