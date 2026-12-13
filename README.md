@@ -219,6 +219,19 @@ sudo systemctl daemon-reload
 sudo systemctl enable --now ups-check.timer
 ```
 
+### Host shutdown validation
+
+The shutdown scripts and systemd timer were tested in x86-64 QEMU VMs
+running Ubuntu 24.04.5 LTS with AppArmor enabled and openSUSE Leap 16.1 with
+SELinux enforcing. Both guests stayed running with `shutdown=0`. After the
+shutdown script wrote `shutdown=1` through a bind mount, the timer ran the
+checker, reset the flag, and powered off the guest.
+
+The `build/arm64` branch uses the same AMD64 image and shutdown scripts on
+x86-64 and on ARM64 hosts with AMD64 emulation. The ARM64 host, physical UPS
+event, and Docker bind mount under SELinux still need separate validation.
+The VM test invoked the script directly from an isolated mount namespace.
+
 ## Source Code
 [📂 ViewPower Docker GitLab Repository](https://git.kohtnas.com/publicgroup/viewpower-docker)
 ```bash
